@@ -41,11 +41,12 @@ class ImageList(Dataset):
         print(label_file,os.getcwd(),'\n')
         with open(label_file, "r") as fd:
             lines = fd.readlines()
-        lines = [line.strip() for line in lines if line]
+        lines = [line.strip() for line in lines if line.strip()]
 
         item_list = []
         for item in lines:
-            img_file, label = item.split()
+            # rsplit so image paths containing spaces (e.g. Office-Home "Real World") work
+            img_file, label = item.rsplit(maxsplit=1)
             img_file = img_file.lstrip('/')
             img_path = os.path.join(self.image_root, img_file)
             label = int(label)
