@@ -19,7 +19,38 @@ from spm import ShufflePatchMixOverlap, ShufflePatchMixOverlap_all
 LOG_FORMAT = "[%(levelname)s] %(asctime)s %(filename)s:%(lineno)s %(message)s"
 LOG_DATEFMT = "%Y-%m-%d %H:%M:%S"
 
-NUM_CLASSES = {"domainnet-126": 126, "VISDA-C": 12, "PACS": 7}
+NUM_CLASSES = {"domainnet-126": 126, "VISDA-C": 12, "PACS": 7, "office-31": 31, "office-home": 65}
+
+# Released source models: https://huggingface.co/prasannareddyp/SPM, laid out as <dataset>/source/best_<domain>_<seed>.pth.tar
+HF_REPO = "prasannareddyp/SPM"
+
+
+def ensure_source_checkpoint(checkpoint_path, dataset, domain, seed):
+    """Download the released source model into checkpoint_path if it is not there yet."""
+    if os.path.isfile(checkpoint_path):
+        return checkpoint_path
+    import shutil
+    import urllib.error
+    import urllib.request
+
+    name = os.path.basename(checkpoint_path)
+    url = f"https://huggingface.co/{HF_REPO}/resolve/main/{dataset}/source/{name}"
+    logging.info(f"Source model {checkpoint_path} not found; downloading {url}")
+    os.makedirs(os.path.dirname(os.path.abspath(checkpoint_path)), exist_ok=True)
+    tmp = f"{checkpoint_path}.part{os.getpid()}"
+    try:
+        with urllib.request.urlopen(url) as r, open(tmp, "wb") as f:
+            shutil.copyfileobj(r, f)
+        os.replace(tmp, checkpoint_path)  # atomic, so concurrent workers never see a partial file
+    except urllib.error.HTTPError as e:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise FileNotFoundError(
+            f"{checkpoint_path} does not exist and {url} returned HTTP {e.code}. "
+            f"Released source models exist for seed 2022 only; train one with train_source=true learn=source "
+            f"or set model_tta.src_log_dir to a folder containing best_{domain}_{seed}.pth.tar."
+        ) from e
+    return checkpoint_path
 
 import torch
 import numpy as np

@@ -23,6 +23,7 @@ from moco.loader import NCropsTransform
 from utils import (
     adjust_learning_rate,
     concat_all_gather,
+    ensure_source_checkpoint,
     get_augmentation,
     get_distances,
     is_master,
@@ -293,6 +294,7 @@ def train_target_domain(args):
         args.model_tta.src_log_dir,
         f"best_{args.data.src_domain}_{args.seed}.pth.tar",
     )
+    ensure_source_checkpoint(checkpoint_path, args.data.dataset, args.data.src_domain, args.seed)
     src_model = Classifier(args.model_src, checkpoint_path)
     momentum_model = Classifier(args.model_src, checkpoint_path)
     model = AdaMoCo(

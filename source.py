@@ -144,7 +144,9 @@ def train_source_domain(args):
 
         # evaluate
         accuracy = evaluate(val_loader, model, domain=args.data.src_domain, args=args)
-        if accuracy > best_acc and is_master(args):
+        # >= so the LATEST epoch on a val plateau wins; with tiny val splits (e.g. 50 dslr
+        # images) a strict > keeps an early checkpoint and discards the rest of training
+        if accuracy >= best_acc and is_master(args):
             best_acc = accuracy
             filename = f"best_{args.data.src_domain}_{args.seed}.pth.tar"
             save_path = os.path.join(args.log_dir, filename)
